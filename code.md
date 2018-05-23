@@ -7,5 +7,6 @@
 >     * instance.attrs---------实例内容
 >   * 实例操作
 >     * objects.create() 创建实例
->     * objects.get() 获取实例
+>     * objects.get(id) 获取实例
+>     * objects.find(tags) 查找实例【tags 为 `key=value`】
 > * redis 
