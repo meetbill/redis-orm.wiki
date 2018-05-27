@@ -1,17 +1,69 @@
 ## 使用手册
 
+
+<!-- vim-markdown-toc GFM -->
+
+* [1 设置 redis](#1-设置-redis)
+* [2 创建表类](#2-创建表类)
+* [3 操作表中数据](#3-操作表中数据)
+    * [3.1 创建数据](#31-创建数据)
+    * [3.2 查找数据](#32-查找数据)
+    * [3.3 查询数据](#33-查询数据)
+        * [3.3.1 根据条件获取数据](#331-根据条件获取数据)
+        * [3.3.2 获取所有数据](#332-获取所有数据)
+    * [3.4 删除数据](#34-删除数据)
+
+<!-- vim-markdown-toc -->
+
+## 1 设置 redis 
+
 ```
->>> import redisorm
->>> class User(redisorm.Model):pass
-... 
->>> User.objects.create(name='wangbin', age=26)
-<User id:7sUIUWwyR6sWwZ2c attrs:{'age': 26, 'name': 'wangbin'}>
->>> User.objects.create(name='meetbill', age=26)
-<User id:OtQvBupGWpOA2mwN attrs:{'age': 26, 'name': 'meetbill'}>
->>> User.objects.find(age=26)
-<redisorm.managers.ModelResultSet object at 0x15de690>
->>> User.objects.find(age=26).list()
-[<User id:7sUIUWwyR6sWwZ2c attrs:{'age': 26, 'name': 'wangbin'}>, <User id:OtQvBupGWpOA2mwN attrs:{'age': 26, 'name': 'meetbill'}>]
->>> User.objects.find(age=26).list()[0].tags
-[u'name:wangbin', u'age:26']
+redisorm.setup_redis("default","127.0.0.1",6379)
+print redisorm.SYSTEMS
+```
+## 2 创建表类
+```
+import redisorm
+class User(redisorm.Model):pass
+```
+## 3 操作表中数据
+### 3.1 创建数据
+```
+print "########################## create"
+print User.objects.create(name='wangbin', age=26)
+print User.objects.create(name='meetbill', age=26)
+print User.objects.create(name='meetbill_expire', age=26,expire=3)
+print User.objects.create(name='meetbill', age=25)
+```
+### 3.2 查找数据
+```
+print "########################## find"
+print User.objects.find(age=26)
+print User.objects.find(age=26).list()
+print User.objects.find(age=26).list()[0].tags
+```
+### 3.3 查询数据
+#### 3.3.1 根据条件获取数据
+```
+print "########################## [get data]"
+for info in User.objects.find(age=26).list():
+    print "attrs:[%s] expire:[%s]"%(info.attrs,User.ttl(info))
+print "-------------------------- [get data] test expire"
+time.sleep(4)
+for info in User.objects.find(age=26).list():
+    print info.attrs
+
+```
+#### 3.3.2 获取所有数据
+```
+print "########################## all"
+for info in User.objects.all().list():
+    print info.attrs
+```
+### 3.4 删除数据
+```
+print "########################## delete_instance"
+for info  in  User.objects.all().list():
+    print "[id]%s [tags]%s \n"%(info.id,info.tags)
+    print User.objects.delete_instance(info)
 ```
