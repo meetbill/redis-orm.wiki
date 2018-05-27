@@ -13,6 +13,7 @@
 >     * objects.all() 所有实例
 > * 文件说明
 >   * managers.py 用于操作 redis
+>     * ModelResultSet 实例组
 >   * models 用于操作表的属性
 >     * 类似于 excel 表
 >     * 属性修改操作说明如下：
