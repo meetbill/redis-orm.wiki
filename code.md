@@ -25,3 +25,7 @@ manager 中的 ModelManager  和 models 中的 Model 类有相互调用的需求
 > * Model 类是表中每行数据的的实例，实例的 attrs 属性是具体的数据
 > * ModelManager 是实例中数据具体的操作方法
 > * 但对数据有 get 请求，就需要用数据来获取对应的实例
+
+Redis 
+
+> * SMEMBERS  key 查看 key 集合
