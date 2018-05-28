@@ -12,6 +12,9 @@
         * [3.3.1 根据条件获取数据](#331-根据条件获取数据)
         * [3.3.2 获取所有数据](#332-获取所有数据)
     * [3.4 删除数据](#34-删除数据)
+* [4 其他操作](#4-其他操作)
+    * [4.1 设置 unique](#41-设置-unique)
+        * [使用方法](#使用方法)
 
 <!-- vim-markdown-toc -->
 
@@ -66,4 +69,17 @@ print "########################## delete_instance"
 for info  in  User.objects.all().list():
     print "[id]%s [tags]%s \n"%(info.id,info.tags)
     print User.objects.delete_instance(info)
+```
+## 4 其他操作
+
+### 4.1 设置 unique
+
+设置表中的 unique 字段，如果发现已存在，则会删除已有的数据，使用最新的数据
+
+#### 使用方法
+
+```
+class User(redisorm.Model):
+    unique_field = "name"
+    pass
 ```
