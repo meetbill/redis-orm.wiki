@@ -12,9 +12,12 @@
         * [3.3.1 根据条件获取数据](#331-根据条件获取数据)
         * [3.3.2 获取所有数据](#332-获取所有数据)
     * [3.4 删除数据](#34-删除数据)
+    * [3.5 清理过期数据](#35-清理过期数据)
 * [4 其他操作](#4-其他操作)
     * [4.1 设置 unique](#41-设置-unique)
         * [使用方法](#使用方法)
+    * [4.2 设置忽略字段](#42-设置忽略字段)
+        * [使用方法](#使用方法-1)
 
 <!-- vim-markdown-toc -->
 
@@ -70,6 +73,16 @@ for info  in  User.objects.all().list():
     print "[id]%s [tags]%s \n"%(info.id,info.tags)
     print User.objects.delete_instance(info)
 ```
+### 3.5 清理过期数据
+```
+User.objects.expire()
+```
+备注：进行 get 数据时，有 1% 的机会会触发清理过期数据操作，代码如下：
+```
+if random_true(0.01):
+    self.expire()
+```
+
 ## 4 其他操作
 
 ### 4.1 设置 unique
@@ -81,5 +94,19 @@ for info  in  User.objects.all().list():
 ```
 class User(redisorm.Model):
     unique_field = "name"
+    pass
+```
+
+### 4.2 设置忽略字段
+
+有些字段内容过多时，生成 tag 就会比较占用空间，这个时候可以进行将某些字段进行忽略
+
+#### 使用方法
+
+```
+class User(redisorm.Model):
+    unique_field = "name"
+    # 可以通过设置 exclude_attrs 来进行设置忽略字段 
+    exclude_attrs = ["desc"]
     pass
 ```
