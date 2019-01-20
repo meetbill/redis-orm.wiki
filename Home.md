@@ -2,3 +2,5 @@
 
 > * [使用手册](https://github.com/meetbill/redis-orm/wiki/use)
 > * [代码说明](https://github.com/meetbill/redis-orm/wiki/code)
+
+[metaclass](https://github.com/meetbill/redis-orm/wiki/metaclass)
