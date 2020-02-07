@@ -60,6 +60,26 @@ for info in User.objects.find(age=26).list():
     print info.attrs
 
 ```
+
+> instance demo
+```
+{
+	'unique_tag': u 'name:wise-miplimit',
+	'_saved_tags': [u 'slot:0', u 'handshake:0', u 'slice:4', u 'name:wise-miplimit', u 'id:vQKjQMqGqj56z2Gc', u 'expire:None', u 'time:2020-02-07 19:30:01', u 'fail:0', u 'controller_check:1'],
+	'tags': [u 'handshake:0', u 'slice:4', u 'time:2020-02-07 19:30:01', u 'name:wise-miplimit', u 'controller_check:1', u 'slot:0', u 'fail:0'],
+	'expire': None,
+	'attrs': {
+		'slot': 0,
+		'handshake': 0,
+		'slice': 4,
+		'name': 'wise-miplimit',
+		'time': '2020-02-07 19:30:01',
+		'fail': 0,
+		'controller_check': 1
+	},
+	'id': 'vQKjQMqGqj56z2Gc'
+}
+```
 #### 3.3.2 获取所有数据
 ```
 print "########################## all"
