@@ -15,7 +15,7 @@ pipeline 不仅仅用来批量的提交命令，还用来实现事务 transation
 ```
 ## 概念对比
 
-|SQL 术语/概念	|MongoDB 术语/概念	|Redis orm 术语/概念|解释/说明|
+|SQL 概念	|MongoDB 概念	|Redis orm 概念|解释/说明|
 |---|---|---|---|
 |database	|database	||数据库|
 |table	|collection	||数据库表/集合|
