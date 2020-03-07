@@ -28,5 +28,9 @@ pipeline 不仅仅用来批量的提交命令，还用来实现事务 transation
 ## 使用的 key
 > document 数据记录行/文档
 ```
-string: redisorm:model_name:object:xxxxxxxxxx
+string: redisorm:{model_name}:object:{xxxxxxxxxx}
+```
+> 记录 field 索引
+```
+set,redisorm:{model_name}:tags:{field_name:field_value}
 ```
