@@ -3,6 +3,9 @@
 > * [使用手册](https://github.com/meetbill/redis-orm/wiki/use)
 > * [代码说明](https://github.com/meetbill/redis-orm/wiki/code)
 
+> * 传送门
+>   * [redis-py 最新版本 zadd 方法参数有变](https://github.com/meetbill/redis-orm/wiki/zadd)
+
 [metaclass](https://github.com/meetbill/redis-orm/wiki/metaclass)
 
 ## pipeline 与 transation
