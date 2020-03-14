@@ -1,4 +1,5 @@
 ## demo
+### 创建普通记录
 > 操作
 ```
 class User(redisorm.Model):
@@ -13,4 +14,20 @@ SET redisorm:user:object:39NzUg3sOmD7ZDe1  (dp0S'age'p1I26sS'name'p2S'wangbin'p3
 SADD redisorm:user:object:39NzUg3sOmD7ZDe1:tags age:26 name:wangbin
 SADD redisorm:user:tags:age:26 39NzUg3sOmD7ZDe1
 SADD redisorm:user:tags:name:wangbin 39NzUg3sOmD7ZDe1
+```
+### 创建带过期时间记录
+> 操作
+```
+print User.objects.create(name='meetbill_expire', age=26, expire=3)
+```
+> 内部变动
+```
+SADD redisorm:user:__all__ XAXir1gqH0pKg8Ne
+SET redisorm:user:object:XAXir1gqH0pKg8Ne (dp0S'age'p1I26sS'name'p2S'meetbill_expire'p3s.
+SET redisorm:user:object:XAXir1gqH0pKg8Ne:expire 1584149251.246195
+ZADD redisorm:user:__expire__ 1584149251.246195 XAXir1gqH0pKg8Ne
+SADD redisorm:user:object:XAXir1gqH0pKg8Ne:tags age:26 expire:3 name:meetbill_expire
+SADD redisorm:user:tags:age:26 XAXir1gqH0pKg8Ne
+SADD redisorm:user:tags:expire:3 XAXir1gqH0pKg8Ne
+SADD redisorm:user:tags:name:meetbill_expire XAXir1gqH0pKg8Ne
 ```
