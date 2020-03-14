@@ -29,6 +29,9 @@ pipeline 不仅仅用来批量的提交命令，还用来实现事务 transation
 |primary key|	primary key||	主键,MongoDB 自动将 _id 字段设置为主键|
 
 ## 使用的 key
+
+[通过 redisorm 写入数据和 redisorm 对 redis 写入的数据对比](https://github.com/meetbill/redis-orm/wiki/demo)
+
 > document 数据记录行/文档
 ```
 string: redisorm:{model_name}:object:{xxxxxxxxxx}
