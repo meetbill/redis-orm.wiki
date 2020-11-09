@@ -181,6 +181,12 @@ service_model = get_model("test1234555")
 +-------------------------------------------------
 from datetime import datetime
 
-service_model.objects.create(name='test_unit1', status='SUCCESS', time=datetime.now().strftime('%Y-%m-%d %H:%M:%S'), output="OK")
-service_model.objects.create(name='test_unit2', status='FAILURE', time=datetime.now().strftime('%Y-%m-%d %H:%M:%S'), output="err info")
+service_model.objects.create(name='test_unit1',
+                             status='SUCCESS',
+                             time=datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                             output="OK")
+service_model.objects.create(name='test_unit2',
+                             status='FAILURE',
+                             time=datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                             output="err info")
 ```
