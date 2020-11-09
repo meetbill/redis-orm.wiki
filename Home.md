@@ -11,6 +11,7 @@
 * [3 深入了解 redis-orm](#3-深入了解-redis-orm)
     * [3.1 使用的 key](#31-使用的-key)
 * [4 传送门](#4-传送门)
+* [5 todo](#5-todo)
 
 <!-- vim-markdown-toc -->
 
@@ -68,3 +69,7 @@ set,redisorm:{model_name}:tags:{field_name:field_value}
 > * [redis-py 最新版本 zadd 方法参数有变](https://github.com/meetbill/redis-orm/wiki/zadd)
 > * [metaclass](https://github.com/meetbill/redis-orm/wiki/metaclass)
 > * 原库 [https://github.com/Doist/ormist](https://github.com/Doist/ormist)
+
+# 5 todo
+
+https://github.com/meetbill/redis-orm/wiki/todo
