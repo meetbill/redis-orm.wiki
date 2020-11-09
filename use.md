@@ -163,8 +163,8 @@ def get_model(_model_name):
     class ServiceModel(redisorm.Model):
         # 主键
         unique_field = "name"
-        # 设置不加索引字段
-        exclude_attrs = ["output"]
+        # 设置不加索引字段, 设置了索引的话，会增加 Redis 存储 (异常输出信息/时间)
+        exclude_attrs = ["output", "time"]
         # 设置表名
         model_name = _model_name
 
