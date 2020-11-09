@@ -89,6 +89,11 @@ for info in User.objects.find(age=26).list():
 print "########################## all"
 for info in User.objects.all().list():
     print info.attrs
+
+---------------------------------------output
+{'age': 26, 'name': 'meetbill'}
+{'age': 25, 'name': 'meetbill'}
+{'age': 26, 'name': 'wangbin'}
 ```
 ### 3.4 删除数据
 ```
