@@ -18,6 +18,10 @@
         * [使用方法](#使用方法)
     * [4.2 设置忽略字段](#42-设置忽略字段)
         * [使用方法](#使用方法-1)
+    * [4.3 动态设置 key 前缀，即表名](#43-动态设置-key-前缀即表名)
+        * [4.3.1 场景](#431-场景)
+        * [4.3.2 分析](#432-分析)
+        * [4.3.3 操作](#433-操作)
 
 <!-- vim-markdown-toc -->
 
@@ -129,4 +133,54 @@ class User(redisorm.Model):
     # 可以通过设置 exclude_attrs 来进行设置忽略字段 
     exclude_attrs = ["desc"]
     pass
+```
+### 4.3 动态设置 key 前缀，即表名
+
+#### 4.3.1 场景
+
+下发执行任务，比如更改某个 service 的所有配置文件，启动一个线程（此线程启动个子进程进行执行对应操作）
+
+但需要查询任务的执行状态
+
+#### 4.3.2 分析
+
+每次发起任务，可以动态生成一个表名（如使用 reqid）
+
+work 进程
+```
+主线程生成任务时(还未放到队列)，将所有实例都设置状态为 "PENDING"
+执行线程取到任务时，将实例设置状态为 "RUNNING"
+任务执行成功时，将实例设置状态为 "SUCCESS"
+任务执行失败时，将实例设置状态为 "FAILURE"
+```
+
+查询任务时，通过此表名查询下面所有实例的执行状态
+
+#### 4.3.3 操作
+
+```
+def get_model(_model_name):
+    class ServiceModel(redisorm.Model):
+        # 主键
+        unique_field = "name"
+        # 设置不加索引字段
+        exclude_attrs = ["output"]
+        # 设置表名
+        model_name = _model_name
+
+    return ServiceModel
+
+service_model = get_model("test1234555")
+
+# 实例执行状态
++-------------------------------------------------
+|  WAITING --> PENDING --> RUNNING --> SUCCESS
+|                             |
+|                             V
+|                          FAILURE
++-------------------------------------------------
+from datetime import datetime
+
+service_model.objects.create(name='test_unit1', status='SUCCESS', time=datetime.now().strftime('%Y-%m-%d %H:%M:%S'), output="OK")
+service_model.objects.create(name='test_unit2', status='FAILURE', time=datetime.now().strftime('%Y-%m-%d %H:%M:%S'), output="err info")
 ```
