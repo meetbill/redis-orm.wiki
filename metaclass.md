@@ -1,397 +1,699 @@
-## 两句话掌握 python 最难知识点——元类
-
+# 五行（配置管理）
 <!-- vim-markdown-toc GFM -->
 
-* [1 一般实例的创建过程](#1-一般实例的创建过程)
-* [2 使用元类](#2-使用元类)
-    * [2.1 道生一，一生二，二生三，三生万物](#21-道生一一生二二生三三生万物)
-        * [2.1.1 二的起源](#211-二的起源)
-        * [2.1.2 二生三](#212-二生三)
-        * [2.1.3 三生万物](#213-三生万物)
-        * [2.1.4 道生一](#214-道生一)
-        * [2.1.5 一生二](#215-一生二)
-    * [2.2 挑战一：通过元类创建 ORM](#22-挑战一通过元类创建-orm)
-* [3 构造方法`__new__`在普通类和元类中的差别](#3-构造方法__new__在普通类和元类中的差别)
+* [1 项目概述](#1-项目概述)
+    * [1.1 背景介绍及目标](#11-背景介绍及目标)
+        * [1.1.1 背景](#111-背景)
+        * [1.1.2 目标](#112-目标)
+    * [1.2 名词说明](#12-名词说明)
+    * [1.3 Roadmap](#13-roadmap)
+* [2 需求分析](#2-需求分析)
+    * [2.1 功能需求](#21-功能需求)
+    * [2.2 非功能需求](#22-非功能需求)
+    * [2.3 调研](#23-调研)
+        * [2.3.1 业界方案](#231-业界方案)
+        * [2.3.2 paas 平台](#232-paas-平台)
+            * [配置创建](#配置创建)
+            * [配置存储](#配置存储)
+            * [配置生成](#配置生成)
+* [3 总体设计](#3-总体设计)
+    * [3.1 系统架构](#31-系统架构)
+    * [3.2 模块简介](#32-模块简介)
+    * [3.3 设计与折衷](#33-设计与折衷)
+        * [3.3.1 配置发布方式](#331-配置发布方式)
+        * [3.3.2 配置版本管理](#332-配置版本管理)
+        * [3.3.3 存储 key 的类型](#333-存储-key-的类型)
+    * [3.4 潜在风险](#34-潜在风险)
+* [4 详细设计](#4-详细设计)
+    * [4.1 模块 xx](#41-模块-xx)
+        * [4.1.1 交互流程](#411-交互流程)
+        * [4.1.2 数据库设计](#412-数据库设计)
+            * [表结构 1](#表结构-1)
+            * [表结构 2](#表结构-2)
+        * [4.1.3 接口形式](#413-接口形式)
+            * [4.1.3.1 section （类似 Python 的类）](#4131-section-类似-python-的类)
+                * [增](#增)
+                * [查](#查)
+            * [4.1.3.2 instance （类似将类实例化）](#4132-instance-类似将类实例化)
+                * [增](#增-1)
+                * [查](#查-1)
+                * [删](#删)
+            * [4.1.3.3 item (instance 的各个属性）](#4133-item-instance-的各个属性)
+                * [增](#增-2)
+* [5 传送门](#5-传送门)
 
 <!-- vim-markdown-toc -->
 
-# 1 一般实例的创建过程
+# 1 项目概述
+## 1.1 背景介绍及目标
 
-一句话概括，metaclass 拦截了一般实例的创建流程，自己生成实例返回。
+### 1.1.1 背景
 
-> 假设有个类 A。
+配置管理是 PAAS 的基础组件，是业务迭代的重要组成部分，目前存在如下问题：
+
+> * 配置分发
+> * 配置检查
+> * 配置回滚
+
+### 1.1.2 目标
+
+> * 解决配置文件的管理、存储、发布问题
+> * 针对配置文件的**版本管理**、**存储**、**查询**、**修改**进行设计
+> * 提供配置文件的文件级的依赖管理，提供配置文件变更的触发机制
+
+## 1.2 名词说明
+
+## 1.3 Roadmap
+
+# 2 需求分析
+> 需求分析重点是需求
+
+## 2.1 功能需求
+
+## 2.2 非功能需求
+
+## 2.3 调研
+
+### 2.3.1 业界方案
+
+> * [天猫 App 的动态化配置中心实践](https://www.infoq.cn/article/app-dynamic-configuration/)
+> * Facebook 配置中心
+> * [360 https://github.com/Qihoo360/QConf](https://github.com/Qihoo360/QConf)
+
+### 2.3.2 paas 平台
+#### 配置创建
+
+所谓配置其实就是 "应用程序的变量", 和应用程序息息相关
+
+当我们发布了程序包时，也会有对应需要的配置文件生成，即配置是和发布包绑定的
+
+> * 确定了应用程序包对应配置的默认值
+> * 确定了应用程序包涉及哪些配置（不同的版本间可能会增减）
+
+通过 `name`, `program`, `version` 联合主键来标记配置唯一性
+
+> config_item
 ```
-class A():
-	def __init__(self, name)
-		self.name = name
-		print('__init__() in  A')
++-------------+--------------+------+-----+---------+-------+
+| Field       | Type         | Null | Key | Default | Extra |
++-------------+--------------+------+-----+---------+-------+
+| name        | varchar(128) | NO   | PRI | NULL    |       |
+| description | varchar(512) | YES  |     | NULL    |       |
+| type        | varchar(16)  | NO   |     | NULL    |       |
+| default     | varchar(128) | YES  |     | NULL    |       |
+| program     | varchar(64)  | NO   | PRI | NULL    |       |
+| version     | varchar(32)  | NO   | PRI | NULL    |       |
++-------------+--------------+------+-----+---------+-------+
 
-a = A("meet")
+三个联合组件来标识不同的 version 的 program 的配置项 name
+
+此表是存储的部署包的配置项
 ```
-> * 调用 `A.__new__()`，创建实例实体。如果，A 没有定义`__new__()`，会向父祖先类寻找；如果都没找到，会最后调用 type.new()。
-> * 调用 `A.__init__()`，初始化实例。
-
-# 2 使用元类
-
-千万不要被所谓“元类是 99% 的 python 程序员不会用到的特性”这类的说辞吓住。因为每个中国人，都是天生的元类使用者
-
-学懂元类，你只需要知道两句话：
-
-> * 道生一，一生二，二生三，三生万物
-> * 我是谁？我从哪来里？我要到哪里去？
-
-在 python 世界，拥有一个永恒的道，那就是“type”，请记在脑海中，type 就是道。如此广袤无垠的 python 生态圈，都是由 type 产生出来的。
-
-## 2.1 道生一，一生二，二生三，三生万物
-
+> 例子 (twemproxy)
 ```
-人类最早的妈是女娲，但在 python 里最早的妈名为 type，外号 metaclass，又称元类。type 的妈是谁，还是 type，也就是 type 自己生了自己，type 是万物本源。而 type 可以生下元类，也可以直接生下普通的类
++-------------------------+-----------------------------------------------------------------------------------------------------+------+---------+-----------+----------+
+| name                    | description                                                                                         | type | default | program   | version  |
++-------------------------+-----------------------------------------------------------------------------------------------------+------+---------+-----------+----------+
+| auto_eject_hosts        | set if server should be ejected temporarily when it fails consecutively server_failure_limit times. | bool | true    | twemproxy | 1.0.0.0  |
+| client_connections      | set the maximum number of client connections can be opened to each server pool                      | int  | 0       | twemproxy | 1.0.0.0  |
+| mbuf                    | set size of mbuf chunk in bytes (default: 16384 bytes)                                              | int  | 16384   | twemproxy | 1.0.0.0  |
+| server_failure_interval | set time in usecs before we reset the server failures counter                                       | int  | 100000  | twemproxy | 1.0.0.0  |
+| server_failure_limit    | set the number of consecutive failures on a server that would lead to it being temporarily ejected  | int  | 3       | twemproxy | 1.0.0.0  |
+| server_retry_timeout    | set timeout value in msec to wait for before retrying on a temporarily ejected server               | int  | 2000    | twemproxy | 1.0.0.0  |
+| timeout                 | set timeout in msec that we wait for to establish a connection for receive a response               | int  | 20      | twemproxy | 1.0.0.0  |
+| verbosity               | set logging level (default: 5, min: 0, max: 11)                                                     | int  | 4       | twemproxy | 1.0.0.0  |
++-------------------------+-----------------------------------------------------------------------------------------------------+------+---------+-----------+----------+
 ```
-> * 道 即是 type
-> * 一 即是 metaclass（元类，或者叫类生成器）
-> * 二 即是 class（类，或者叫实例生成器）
-> * 三 即是 instance（实例）
-> * 万物 即是 实例的各种属性与方法，我们平常使用 python 时，调用的就是它们。
+#### 配置存储
 
-道和一，是我们今天讨论的命题，而二、三、和万物，则是我们常常使用的类、实例、属性和方法，用 hello world 来举例：
-
-### 2.1.1 二的起源
+> redis
 ```
-# 创建一个 Hello 类，拥有属性 say_hello ---- 二的起源
-class Hello():
-    def say_hello(self, name='world'):
-        print('Hello, %s.' % name)
-
+HGETALL "config:{service}:normal"
+1) "config_info"
+2) "{\"access_rule\":\"\",\"adapter_timeout\":\"1000\",\"auto_eject_hosts\":\"true\",\"client_connections\":\"0\",\"conn_num\":\"500\",\"conn_retry\":\"1\",\"distribution\":\"random\",\"env\":\"online\",\"hash\":\"crc16\",\"log_level\":\"4\",\"max_response_size\":\"65535\",\"mbuf\":\"16384\",\"msg_max_length_limit\":\"6553600\",\"preconnect\":\"true\",\"redis\":\"true\",\"rediscluster\":\"true\",\"server_failure_limit\":\"3\",\"server_retry_timeout\":\"2000\",\"slowlog\":\"true\",\"slowlog_slower_than\":\"100\",\"thread_num\":\"4\",\"timeout\":\"1000\",\"user_name\":\"meetbill\",\"user_tk\":\"meetbill\",\"verbosity\":\"4\"}"
+3) "service"
+4) "{service}"
+5) "mtime"
+6) "1538967701"
+7) "type"
+8) "normal"
 ```
-### 2.1.2 二生三
-```
-# 从 Hello 类创建一个实例 hello ---- 二生三
-hello = Hello()
-```
-### 2.1.3 三生万物
-```
-# 使用 hello 调用方法 say_hello ---- 三生万物
-hello.say_hello()
-输出效果：
-
-Hello, world.
-```
-这就是一个标准的“二生三，三生万物”过程。 从类到我们可以调用的方法，用了这两步。
-
-那我们不由自主要问，类从何而来呢？回到代码的第一行。
-class Hello 其实是一个函数的“语义化简称”，只为了让代码更浅显易懂，它的另一个写法是：
-```
-def fn(self, name='world'): # 假如我们有一个函数叫 fn
-    print('Hello, %s.' % name)
-```
-Hello = type('Hello', (object,), dict(say_hello=fn)) # 通过 type 创建 Hello class ---- 神秘的“道”，可以点化一切，这次我们直接从“道”生出了“二”
-这样的写法，就和之前的 Class Hello 写法作用完全相同，你可以试试创建实例并调用
+每个 service 的配置使用 hash 结构进行存储
 
 ```
-# 从 Hello 类创建一个实例 hello ---- 二生三，完全一样
-hello = Hello()
+即默认配置和部署包（镜像）关联，创建 service 时，将会和 service 关联，并将配置存储在 redis 中
 
-# 使用 hello 调用方法 say_hello ---- 三生万物，完全一样
-hello.say_hello()
+类比 Python 语法的话，部署包就是“类”，service 是实例化后的对象，配置就是“类”的属性
+```
+
+> 直接获取配置（所有配置 value 都是字符串形式）
+```
+{
+  "access_rule": "",
+  "adapter_timeout": "1000",
+  "auto_eject_hosts": "true",
+  "client_connections": "0",
+  "conn_num": "500",
+  "conn_retry": "1",
+  "distribution": "random",
+  "env": "online",
+  "hash": "crc16",
+  "log_level": "4",
+  "max_response_size": "65535",
+  "mbuf": "16384",
+  "msg_max_length_limit": "6553600",
+  "preconnect": "true",
+  "redis": "true",
+  "rediscluster": "true",
+  "server_failure_limit": "3",
+  "server_retry_timeout": "2000",
+  "slowlog": "true",
+  "slowlog_slower_than": "100",
+  "thread_num": "4",
+  "timeout": "1000",
+  "user_name": "meetbill",
+  "user_tk": "meetbill",
+  "verbosity": "4"
+}
+```
+#### 配置生成
 
 ```
-输出效果：
-
-Hello, world. ---- 调用结果完全一样。
-我们回头看一眼最精彩的地方，道直接生出了二：
-
-Hello = type('Hello', (object,), dict(say_hello=fn))
-
-这就是“道”，python 世界的起源，你可以为此而惊叹。
-注意它的三个参数！暗合人类的三大永恒命题：我是谁，我从哪里来，我要到哪里去。
-
-> * 第一个参数：我是谁。 在这里，我需要一个区分于其它一切的命名，以上的实例将我命名为“Hello”
-> * 第二个参数：我从哪里来
->   * 在这里，我需要知道从哪里来，也就是我的“父类”，以上实例中我的父类是“object”——python 中一种非常初级的类。
-> * 第三个参数：我要到哪里去
->   * 在这里，我们将需要调用的方法和属性包含到一个字典里，再作为参数传入。以上实例中，我们有一个 say_hello 方法包装进了字典中。
-值得注意的是，三大永恒命题，是一切类，一切实例，甚至一切实例属性与方法都具有的。理所应当，它们的“创造者”，道和一，即 type 和元类，也具有这三个参数。但平常，类的三大永恒命题并不作为参数传入，而是以如下方式传入
+服务端 KV + 实例本地的程序
 ```
-class Hello(object){
-# class 后声明“我是谁”
-# 小括号内声明“我来自哪里”
-# 中括号内声明“我要到哪里去”
-    def say_hello(){
+程序中含有初始默认配置，通过程序进行生成默认配置和修改配置
 
+# 3 总体设计
+> 总体设计重点是设计与折衷
+
+## 3.1 系统架构
+> 一般来说会有个简单的架构图，并配以文字对架构进行简要说明；
+
+## 3.2 模块简介
+> 架构图中如果有很多模块，需要对各个模块的功能进行简要介绍；
+
+## 3.3 设计与折衷
+> 设计与折衷是总体设计中最重要的部分；
+
+### 3.3.1 配置发布方式
+
+> 基本的 KV + 模板生成配置
+```
+UI 编写模板（模板以.template 为后缀），值
+触发上线时，通过本地配置派生工具生成配置
+```
+> 基本的 KV + 本地的生成脚本进行生成配置
+```
+程序内编写模板
+配置不会主动生成，通过 config-get 获取值 (json)，然后通过 conf-parser 把模板 + 值一起生成配置，这样用户可以加入一些自定义元素
+```
+### 3.3.2 配置版本管理
+
+> 版本号方式
+```
+添加版本号字段
+配置表只追加不更新
+```
+> 操作历史方式
+```
+添加一个操作历史表
+对配置的创建，更新，删除时，都对操作历史表进行新增一条记录
+```
+目前使用"操作历史方式"
+
+### 3.3.3 存储 key 的类型
+
+> zabbix 的 key 类型
+```
+show tables like 'history%';
++--------------------------+
+| Tables_in_rtm (history%) |
++--------------------------+
+| history                  | 存放信息类型为浮点数的监控项历史数据
+| history_log              | 存放信息类型为日志的监控项历史数据
+| history_str              | 存放信息类型为字符的监控项历史数据
+| history_text             | 存放信息类型为文本的监控项历史数据
+| history_uint             | 存放信息类型为数字（无正负）的监控项历史数据
++--------------------------+
+```
+类似的配置 / 属性中也可以存储下浮点数，字符，数字三种类型
+
+> * wuxing_float
+> * wuxing_uint
+> * wuxing_str
+
+这样可以直接使用数据用于统计使用，变更历史可以为：
+
+> * wuxinghistory_float
+> * wuxinghistory_uint
+> * wuxinghistory_str
+
+## 3.4 潜在风险
+
+# 4 详细设计
+> 详细设计重点在“详细”
+
+## 4.1 模块 xx
+> （有了数据库 + 接口 + 流程，别的同学拿到详设文档，基本也能够搞定了）
+
+### 4.1.1 交互流程
+> 简要的交互可用文字说明，复杂的交互建议使用流程图，交互图或其他图形进行说明
+
+### 4.1.2 数据库设计
+#### 表结构 1
+> 表结构
+```
+# Define a model class
+class Group(xlib.db.BaseModel):
+    """
+    group 表结构
+
+    """
+    # If none of the fields are initialized with primary_key=True,
+    # an auto-incrementing primary key will automatically be created and named 'id'.
+    appid = IntegerField()
+    key = CharField(max_length=64)
+    value = CharField(max_length=2048)
+    user = CharField(max_length=64, default="-")
+    c_time = DateTimeField(column_name="c_time", default=datetime.now)
+    u_time = DateTimeField(column_name="u_time", default=datetime.now)
+
+    class Meta(object):
+        table_name = 'wuxing_group'
+        primary_key = CompositeKey('appid', 'key')
+```
+#### 表结构 2
+> namespace-section- 配置项
+```
+# Define a model class
+class WuxingSection(xlib.db.BaseModel):
+    """
+    配置模板
+    更新频率低
+    """
+    # If none of the fields are initialized with primary_key=True,
+    # an auto-incrementing primary key will automatically be created and named 'id'.
+    # 命名空间（如 group_config/service_config/group_attr/service_attr/host_attr), 此处相当于是 1 级分类
+    namespace = CharField(max_length=64)
+    # 如果 namespace 是 service 的话，这里可能是组件名 twemproxy/memcache, 此处相当于是 2 级分类，对应实际配置的 instance 字段
+    section = CharField(max_length=64)
+    # 描述此 key 信息
+    description = CharField(max_length=64, default="-")
+    # 具体配置项字段
+    key = CharField(max_length=64)
+    # 配置项 value 类型
+    type = CharField(max_length=64)
+    # 配置项 value 的默认值
+    default = CharField(max_length=64)
+    # 此模板的版本号
+    version = CharField(max_length=64)
+    c_time = DateTimeField(column_name="c_time", default=datetime.now)
+
+    class Meta(object):
+        table_name = 'wuxing_section'
+        primary_key = CompositeKey('namespace', 'section', 'key', 'version')
+```
+> [namespace-section-version]  - [namespace-instance] 关系表
+```
+# Define a model class
+class WuxingSection2Instance(xlib.db.BaseModel):
+    """
+    配置模板与配置关联关系
+    更新频率低
+    """
+    # If none of the fields are initialized with primary_key=True,
+    # an auto-incrementing primary key will automatically be created and named 'id'.
+    # 命名空间（如 group_config/service_config/group_attr/service_attr/host_attr), 此处相当于是 1 级分类
+    namespace = CharField(max_length=64)
+    # 如果 namespace 是 service 的话，这里可能是组件名 twemproxy/memcache, 此处相当于是 2 级分类，对应实际配置的 instance 字段
+    instance = CharField(max_length=64)
+    section = CharField(max_length=64)
+    version = CharField(max_length=64)
+    # 存储配置模板，是个 json
+    template = CharField(max_length=4096)
+    # 配置是否有效
+    is_valid = BooleanField(default=True)
+    c_time = DateTimeField(column_name="c_time", default=datetime.now)
+    u_time = DateTimeField(column_name="u_time", default=datetime.now)
+
+    class Meta(object):
+        table_name = 'wuxing_section_instance'
+        primary_key = CompositeKey('namespace', 'instance')
+
+```
+> float
+```
+# Define a model class
+class WuxingInstanceFloat(xlib.db.BaseModel):
+    """
+    五行表结构
+    """
+    # If none of the fields are initialized with primary_key=True,
+    # an auto-incrementing primary key will automatically be created and named 'id'.
+    # 命名空间（如 group_config/service_config/group_attr/service_attr/host_attr)
+    namespace = CharField(max_length=64)
+    instance = CharField(max_length=64)
+    key = CharField(max_length=64)
+    value = DoubleField(default=0)
+    user = CharField(max_length=64, default="-")
+    c_time = DateTimeField(column_name="c_time", default=datetime.now)
+    u_time = DateTimeField(column_name="u_time", default=datetime.now)
+
+    class Meta(object):
+        table_name = 'wuxing_instance_float'
+        primary_key = CompositeKey('namespace', 'instance', 'key')
+```
+> int
+```
+# Define a model class
+class WuxingInstanceInt(xlib.db.BaseModel):
+    """
+    五行表结构
+    """
+    # If none of the fields are initialized with primary_key=True,
+    # an auto-incrementing primary key will automatically be created and named 'id'.
+    # 命名空间（如 group_config/service_config/group_attr/service_attr/host_attr)
+    namespace = CharField(max_length=64)
+    instance = CharField(max_length=64)
+    key = CharField(max_length=64)
+    value = IntegerField(default=0)
+    user = CharField(max_length=64, default="-")
+    c_time = DateTimeField(column_name="c_time", default=datetime.now)
+    u_time = DateTimeField(column_name="u_time", default=datetime.now)
+
+    class Meta(object):
+        table_name = 'wuxing_instance_int'
+        primary_key = CompositeKey('namespace', 'instance', 'key')
+```
+> string
+```
+# Define a model class
+class WuxingInstanceString(xlib.db.BaseModel):
+    """
+    五行表结构
+    """
+    # If none of the fields are initialized with primary_key=True,
+    # an auto-incrementing primary key will automatically be created and named 'id'.
+    # 命名空间（如 group_config/service_config/group_attr/service_attr/host_attr)
+    namespace = CharField(max_length=64)
+    instance = CharField(max_length=64)
+    key = CharField(max_length=64)
+    value = CharField(max_length=2048)
+    user = CharField(max_length=64, default="-")
+    c_time = DateTimeField(column_name="c_time", default=datetime.now)
+    u_time = DateTimeField(column_name="u_time", default=datetime.now)
+
+    class Meta(object):
+        table_name = 'wuxing_instance_string'
+        primary_key = CompositeKey('namespace', 'instance', 'key')
+```
+> float
+```
+# Define a model class
+class WuxingHistoryFloat(xlib.db.BaseModel):
+    """
+    五行表结构，float 历史数据
+    """
+    # If none of the fields are initialized with primary_key=True,
+    # an auto-incrementing primary key will automatically be created and named 'id'.
+    namespace = CharField(max_length=64)
+    instance = CharField(max_length=64)
+    key = CharField(max_length=64)
+    value = DoubleField(default=0)
+    cmd = CharField(max_length=8)
+    user = CharField(max_length=64, default="-")
+    c_time = DateTimeField(column_name="c_time", default=datetime.now)
+
+    class Meta(object):
+        table_name = 'wuxing_history_float'
+```
+> int
+```
+# Define a model class
+class WuxingHistoryInt(xlib.db.BaseModel):
+    """
+    五行表结构，Int 历史数据
+    """
+    # If none of the fields are initialized with primary_key=True,
+    # an auto-incrementing primary key will automatically be created and named 'id'.
+    # 命名空间（如 group_config/service_config/group_attr/service_attr/host_attr)
+    namespace = CharField(max_length=64)
+    instance = CharField(max_length=64)
+    key = CharField(max_length=64)
+    value = IntegerField(default=0)
+    cmd = CharField(max_length=8)
+    user = CharField(max_length=64, default="-")
+    c_time = DateTimeField(column_name="c_time", default=datetime.now)
+
+    class Meta(object):
+        table_name = 'wuxing_history_int'
+```
+> string
+```
+# Define a model class
+class WuxingHistoryString(xlib.db.BaseModel):
+    """
+    五行表结构，String 历史数据
+    """
+    # If none of the fields are initialized with primary_key=True,
+    # an auto-incrementing primary key will automatically be created and named 'id'.
+    # 命名空间（如 group_config/service_config/group_attr/service_attr/host_attr)
+    namespace = CharField(max_length=64)
+    instance = CharField(max_length=64)
+    key = CharField(max_length=64)
+    value = CharField(max_length=2048)
+    user = CharField(max_length=64, default="-")
+    cmd = CharField(max_length=8)
+    c_time = DateTimeField(column_name="c_time", default=datetime.now)
+
+    class Meta(object):
+        table_name = 'wuxing_history_string'
+```
+### 4.1.3 接口形式
+
+#### 4.1.3.1 section （类似 Python 的类）
+
+section 即配置的模板
+
+##### 增
+```
+curl -v "http://127.0.0.1:8222/wuxing/section_create?namespace=hostattr&section=host&version=1.0.0&key=hostname&type=string&default=-&description=-"
+```
+> * namespace: 命名空间
+> * section: 模块
+> * key: 配置项
+> * type: 配置项的 value 类型
+> * default: 配置项的默认值
+> * description: 配置项的简要介绍
+
+> eg:
+```
+curl -v "http://127.0.0.1:8222/wuxing/section_create?namespace=hostattr&section=host&version=1.0.0&key=hostname&type=string&default=-&description=hostname"
+curl -v "http://127.0.0.1:8222/wuxing/section_create?namespace=hostattr&section=host&version=1.0.0&key=region&type=string&default=-&description=host_region"
+curl -v "http://127.0.0.1:8222/wuxing/section_create?namespace=hostattr&section=host&version=1.0.0&key=idc&type=string&default=-&description=host_idc"
+curl -v "http://127.0.0.1:8222/wuxing/section_create?namespace=hostattr&section=host&version=1.0.0&key=mem_total&type=int&default=-1&description=host_mem"
+curl -v "http://127.0.0.1:8222/wuxing/section_create?namespace=hostattr&section=host&version=1.0.0&key=unit_count&type=int&default=-1&description=memcache_and_redis_count"
+```
+##### 查
+
+```
+curl  "http://127.0.0.1:8222/wuxing/section_get?namespace=hostattr&section=host&version=1.0.0"
+```
+
+> eg:
+```
+{
+   "data" : {
+      "idc" : {
+         "namespace" : "hostattr",
+         "version" : "1.0.0",
+         "section" : "host",
+         "default" : "-",
+         "description" : "host_idc",
+         "key" : "idc",
+         "type" : "string",
+         "extra" : "{}",
+         "c_time" : "2020-10-23 17:14:50"
+      },
+      "mem_total" : {
+         "namespace" : "hostattr",
+         "version" : "1.0.0",
+         "section" : "host",
+         "default" : "-1",
+         "description" : "host_mem",
+         "key" : "mem_total",
+         "type" : "int",
+         "extra" : "{}",
+         "c_time" : "2020-10-23 17:15:47"
+      },
+      "unit_count" : {
+         "namespace" : "hostattr",
+         "version" : "1.0.0",
+         "section" : "host",
+         "default" : "-1",
+         "description" : "memcache_and_redis_count",
+         "key" : "unit_count",
+         "type" : "int",
+         "extra" : "{}",
+         "c_time" : "2020-10-23 17:15:55"
+      },
+      "region" : {
+         "namespace" : "hostattr",
+         "version" : "1.0.0",
+         "section" : "host",
+         "default" : "-",
+         "description" : "host_region",
+         "key" : "region",
+         "type" : "string",
+         "extra" : "{}",
+         "c_time" : "2020-10-23 17:14:42"
+      },
+      "hostname" : {
+         "namespace" : "hostattr",
+         "version" : "1.0.0",
+         "section" : "host",
+         "default" : "-",
+         "description" : "hostname",
+         "key" : "hostname",
+         "type" : "string",
+         "extra" : "{}",
+         "c_time" : "2020-10-23 17:14:33"
+      }
+   },
+   "stat" : "OK"
+}
+```
+
+#### 4.1.3.2 instance （类似将类实例化）
+
+##### 增
+创建关联关系后，会在表中存储对应 json 字符串，此 json 为配置模板中的默认值
+```
+curl "http://127.0.0.1:8222/wuxing/instance_create?namespace=hostattr&section=host&version=1.0.0&instance=xx.xx.xx.xx"
+```
+##### 查
+查询数据的返回格式
+
+个人觉得返回 json 是比较友好的，比如
+```
+{
+    key1:{
+        key1_attr1: xxx,
+        key1_attr2: xxx
+    },
+    key2:{
+        key2_attr1: xxx,
+        key2_attr2: xxx
     }
 }
 ```
-造物主，可以直接创造单个的人，但这是一件苦役。造物主会先创造“人”这一物种，再批量创造具体的个人。并将三大永恒命题，一直传递下去。
-“道”可以直接生出“二”，但它会先生出“一”，再批量地制造“二”。
 
-type 可以直接生成类（class），但也可以先生成元类（metaclass），再使用元类批量定制类（class）。
-元类——道生一，一生二
+<details>
+<summary>Shiken poller 例子</summary>
 
-一般来说，元类均被命名后缀为 Metalass。想象一下，我们需要一个可以自动打招呼的元类，它里面的类方法呢，有时需要 say_Hello，有时需要 say_Hi，有时又需要 say_Sayolala，有时需要 say_Nihao。
+poller 返回的 API 接口可以很详细的知道接口的属性（函数，是否会加锁，方法，简要介绍，返回数据 encode 处理方式等）
 
-如果每个内置的 say_xxx 都需要在类里面声明一次，那将是多么可怕的苦役！ 不如使用元类来解决问题。
-
-以下是创建一个专门“打招呼”用的元类代码：
+> curl http://127.0.0.1:7771/api_full
 ```
-class SayMetaClass(type):
-
-    def __new__(cls, name, bases, attrs):
-        attrs['say_'+name] = lambda self,value,saying=name: print(saying+','+value+'!')
-        return type.__new__(cls, name, bases, attrs)
+{
+   "push-actions" : {
+      "proto" : "push-actions(actions, sched_id)",
+      "need_lock" : true,
+      "method" : "POST",
+      "doc" : "Push new actions to the scheduler (internal)",
+      "encode" : "json"
+   },
+   "remove-from-conf" : {
+      "proto" : "remove-from-conf(sched_id)",
+      "need_lock" : true,
+      "method" : "GET",
+      "doc" : "Remove a scheduler connection (internal)",
+      "encode" : "json"
+   },
+   "get-log-level" : {
+      "proto" : "get-log-level()",
+      "need_lock" : true,
+      "method" : "GET",
+      "doc" : "Get the current log level in [NOTSET, DEBUG, INFO, WARNING, ERROR, CRITICAL, UNKNOWN]",
+      "encode" : "json"
+   },
+   "api-full" : {
+      "proto" : "api-full()",
+      "need_lock" : true,
+      "method" : "GET",
+      "encode" : "json"
+   },
+   ...
+}
 ```
-记住两点：
-1、元类是由“type”衍生而出，所以父类需要传入 type。【道生一，所以一必须包含道】
+配置的属性即在 MySQL 新增不同的字段
 
-2、元类的操作都在 __new__中完成，它的第一个参数是将创建的类，之后的参数即是三大永恒命题：我是谁，我从哪里来，我将到哪里去。 它返回的对象也是三大永恒命题，接下来，这三个参数将一直陪伴我们。
+</details>
 
-在__new__中，我只进行了一个操作，就是
+> eg:
 ```
-attrs['say_'+name] = lambda self,value,saying=name: print(saying+','+value+'!')
+curl -s "http://127.0.0.1:8222/wuxing/instance_get?namespace=hostattr&instance=xx.xx.xx.xx" | json_pp
+
+output:
+{
+   "data" : {
+      "idc" : {
+         "value" : "-",
+         "name" : "idc",
+         "type" : "string",
+         "default" : "-",
+         "description" : "host_idc"
+      },
+      "mem_total" : {
+         "value" : -1,
+         "name" : "mem_total",
+         "type" : "int",
+         "default" : "-1",
+         "description" : "host_mem"
+      },
+      "unit_count" : {
+         "value" : -1,
+         "name" : "unit_count",
+         "type" : "int",
+         "default" : "-1",
+         "description" : "memcache_and_redis_count"
+      },
+      "region" : {
+         "value" : "-",
+         "name" : "region",
+         "type" : "string",
+         "default" : "-",
+         "description" : "host_region"
+      },
+      "hostname" : {
+         "value" : "-",
+         "name" : "hostname",
+         "type" : "string",
+         "default" : "-",
+         "description" : "hostname"
+      }
+   },
+   "stat" : "OK"
+}
 ```
-它跟据类的名字，创建了一个类方法。比如我们由元类创建的类叫“Hello”，那创建时就自动有了一个叫“say_Hello”的类方法，然后又将类的名字“Hello”作为默认参数 saying，传到了方法里面。然后把 hello 方法调用时的传参作为 value 传进去，最终打印出来。
+##### 删
 
-那么，一个元类是怎么从创建到调用的呢？
-来！一起根据道生一、一生二、二生三、三生万物的准则，走进元类的生命周期吧！
-### 2.1.4 道生一
-```
-# 道生一：传入 type
-class SayMetaClass(type):
-
-    # 传入三大永恒命题：类名称、父类、属性
-    def __new__(cls, name, bases, attrs):
-        # 创造“天赋”
-        attrs['say_'+name] = lambda self,value,saying=name: print(saying+','+value+'!')
-        # 传承三大永恒命题：类名称、父类、属性
-        return type.__new__(cls, name, bases, attrs)
-
-
-```
-### 2.1.5 一生二
-```
-# 一生二：创建类
-class Hello(object, metaclass=SayMetaClass):
-    pass
-
-# 二生三：创建实列
-hello = Hello()
-
-# 三生万物：调用实例方法
-hello.say_Hello('world!')
-输出为
-
-Hello, world!
-```
-注意：通过元类创建的类，第一个参数是父类，第二个参数是 metaclass
-
-普通人出生都不会说话，但有的人出生就会打招呼说“Hello”，“你好”,“sayolala”，这就是天赋的力量。它会给我们面向对象的编程省下无数的麻烦。
-
-现在，保持元类不变，我们还可以继续创建 Sayolala， Nihao 类，如下：
-```
-# 一生二：创建类
-class Sayolala(object, metaclass=SayMetaClass):
-    pass
-
-# 二生三：创建实列
-s = Sayolala()
-
-# 三生万物：调用实例方法
-s.say_Sayolala('japan!')
-输出
-
-Sayolala, japan!
-```
-也可以说中文
-```
-# 一生二：创建类
-class Nihao(object, metaclass=SayMetaClass):
-    pass
-
-# 二生三：创建实列
-n = Nihao()
-
-# 三生万物：调用实例方法
-n.say_Nihao('中华！')
-输出
-
-Nihao, 中华！
-
-```
-再来一个小例子：
-```
-# 道生一
-class ListMetaclass(type):
-    def __new__(cls, name, bases, attrs):
-        # 天赋：通过 add 方法将值绑定
-        attrs['add'] = lambda self, value: self.append(value)
-        return type.__new__(cls, name, bases, attrs)
-
-# 一生二
-class MyList(list, metaclass=ListMetaclass):
-    pass
-
-# 二生三
-L = MyList()
-
-# 三生万物
-L.add(1)
-现在我们打印一下 L
-
-print(L)
-
->>> [1]
-而普通的 list 没有 add() 方法
-
-L2 = list()
-L2.add(1)
-
->>>AttributeError: 'list' object has no attribute 'add'
-太棒了！学到这里，你是不是已经体验到了造物主的乐趣？
+删除时仅仅将 is_valid 项设置为 false
 
 ```
-
-python 世界的一切，尽在掌握。
-
-年轻的造物主，请随我一起开创新世界。
-我们选择两个领域，一个是 Django 的核心思想，“Object Relational Mapping”，即对象 - 关系映射，简称 ORM。
-
-这是 Django 的一大难点，但学完了元类，一切变得清晰。你对 Django 的理解将更上一层楼！
-
-另一个领域是爬虫领域（黑客领域），一个自动搜索网络上的可用代理，然后换着 IP 去突破别的人反爬虫限制。
-
-这两项技能非常有用，也非常好玩！
-
-## 2.2 挑战一：通过元类创建 ORM
-准备工作，创建一个 Field 类
+curl "http://127.0.0.1:8222/wuxing/instance_delete?namespace=hostattr&instance=xx.xx.xx.xx"
 ```
-class Field(object):
+#### 4.1.3.3 item (instance 的各个属性）
 
-    def __init__(self, name, column_type):
-        self.name = name
-        self.column_type = column_type
+##### 增
 
-    def __str__(self):
-        return '<%s:%s>' % (self.__class__.__name__, self.name)
-```
+创建 instance 的时候会自动创建 instance 的各个 item
 
-它的作用是
-在 Field 类实例化时将得到两个参数，name 和 column_type，它们将被绑定为 Field 的私有属性，如果要将 Field 转化为字符串时，将返回“Field:XXX” ， XXX 是传入的 name 名称。
 
-准备工作：创建 StringField 和 IntergerField
-```
-class StringField(Field):
+# 5 传送门
 
-    def __init__(self, name):
-        super(StringField, self).__init__(name, 'varchar(100)')
+* [https://github.com/google/gin-config](https://github.com/google/gin-config)
+* [https://github.com/mozilla/configman](https://github.com/mozilla/configman)
+* [https://github.com/install-logos/ricedb](https://github.com/install-logos/ricedb)
+* [https://github.com/opendevops-cn/kerrigan](https://github.com/opendevops-cn/kerrigan) --- 是将整个配置文件当做一个文本存储到数据库中
 
-class IntegerField(Field):
-
-    def __init__(self, name):
-        super(IntegerField, self).__init__(name, 'bigint')
-```
-它的作用是在 StringField,IntegerField 实例初始化时，时自动调用父类的初始化方式。
-
-道生一
-```
-class ModelMetaclass(type):
-
-    def __new__(cls, name, bases, attrs):
-        if name=='Model':
-            return type.__new__(cls, name, bases, attrs)
-        print('Found model: %s' % name)
-        mappings = dict()
-        for k, v in attrs.items():
-            if isinstance(v, Field):
-                print('Found mapping: %s ==> %s' % (k, v))
-                mappings[k] = v
-        for k in mappings.keys():
-            attrs.pop(k)
-        attrs['__mappings__'] = mappings # 保存属性和列的映射关系
-        attrs['__table__'] = name # 假设表名和类名一致
-        return type.__new__(cls, name, bases, attrs)
-```
-它做了以下几件事
-
-> * 创建一个新的字典 mapping
-> * 将每一个类的属性，通过.items() 遍历其键值对。如果值是 Field 类，则打印键值，并将这一对键值绑定到 mapping 字典上。
-> * 将刚刚传入值为 Field 类的属性删除。
-> * 创建一个专门的__mappings__属性，保存字典 mapping。
-> * 创建一个专门的__table__属性，保存传入的类的名称。
-一生二
-```
-class Model(dict, metaclass=ModelMetaclass):
-
-    def __init__(self, **kwarg):
-        super(Model, self).__init__(**kwarg)
-
-    def __getattr__(self, key):
-        try:
-            return self[key]
-        except KeyError:
-            raise AttributeError("'Model' object has no attribute '%s'" % key)
-
-    def __setattr__(self, key, value):
-        self[key] = value
-    # 模拟建表操作
-    def save(self):
-        fields = []
-        args = []
-        for k, v in self.__mappings__.items():
-            fields.append(v.name)
-            args.append(getattr(self, k, None))
-        sql = 'insert into %s (%s) values (%s)' % (self.__table__, ','.join(fields), ','.join([str(i) for i in args]))
-        print('SQL: %s' % sql)
-        print('ARGS: %s' % str(args))
-```
-
-如果从 Model 创建一个子类 User：
-```
-class User(Model):
-    # 定义类的属性到列的映射：
-    id = IntegerField('id')
-    name = StringField('username')
-    email = StringField('email')
-    password = StringField('password')
-这时
-id= IntegerField('id') 就会自动解析为：
-
-Model.__setattr__(self, 'id', IntegerField('id'))
-
-因为 IntergerField('id') 是 Field 的子类的实例，自动触发元类的__new__，所以将 IntergerField('id') 存入__mappings__并删除这个键值对。
-```
-
-二生三、三生万物
-当你初始化一个实例的时候并调用 save() 方法时候
-```
-u = User(id=12345, name='Batman', email='batman@nasa.org', password='iamback')
-u.save()
-```
-这时先完成了二生三的过程：
-
-先调用 Model.__setattr__，将键值载入私有对象
-然后调用元类的“天赋”，ModelMetaclass.__new__，将 Model 中的私有对象，只要是 Field 的实例，都自动存入 u.__mappings__。
-接下来完成了三生万物的过程：
-
-通过 u.save() 模拟数据库存入操作。这里我们仅仅做了一下遍历__mappings__操作，虚拟了 sql 并打印，在现实情况下是通过输入 sql 语句与数据库来运行。
-
-输出结果为
-```
-Found model: User
-Found mapping: name ==> <StringField:username>
-Found mapping: password ==> <StringField:password>
-Found mapping: id ==> <IntegerField:id>
-Found mapping: email ==> <StringField:email>
-SQL: insert into User (username,password,id,email) values (Batman,iamback,12345,batman@nasa.org)
-ARGS: ['Batman', 'iamback', 12345, 'batman@nasa.org']
-```
-年轻的造物主，你已经和我一起体验了由“道”演化“万物”的伟大历程，这也是 Django 中的 Model 版块核心原理。
-接下来，请和我一起进行更好玩的爬虫实战（嗯，你现在已经是初级黑客了）：网络代理的爬取吧！
-
-年轻的造物主，创造世界的工具已经在你手上，请你将它的威力发挥到极致！
-请记住挥动工具的口诀：
-
-道生一，一生二，二生三，三生万物
-我是谁，我来自哪里，我要到哪里去
-
-# 3 构造方法`__new__`在普通类和元类中的差别
-
-使用元类时，只有在定义类时才会调用`__new__`方法，而实例化类对象时不会调用`__new__`方法。换言之，元类是构造类的方法。
