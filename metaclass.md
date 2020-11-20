@@ -22,9 +22,9 @@
 > 假设有个类 A。
 ```
 class A():
-	def __init__(self, name)
-		self.name = name
-		print('__init__() in  A')
+    def __init__(self, name)
+        self.name = name
+        print('__init__() in  A')
 
 a = A("meet")
 ```
@@ -442,4 +442,3 @@ p2 = Person(name='李四', age=21)
 ('\xe5\x85\x83\xe7\xb1\xbb\xe6\x9e\x84\xe9\x80\xa0\xe6\x96\xb9\xe6\xb3\x95 attrs_dict ->', {'__module__': '__main__', '__init__': <function __init__ at 0x1028716e0>, 'sex': 1})
 实例化 Person
 ```
-
