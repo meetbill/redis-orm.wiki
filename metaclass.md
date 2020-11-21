@@ -445,3 +445,7 @@ p2 = Person(name='李四', age=21)
 ('\xe5\x85\x83\xe7\xb1\xbb\xe6\x9e\x84\xe9\x80\xa0\xe6\x96\xb9\xe6\xb3\x95 attrs_dict ->', {'__module__': '__main__', '__init__': <function __init__ at 0x1028716e0>, 'sex': 1})
 实例化 Person
 ```
+在元类中也可以通过 name 参数来进行不同的操作，比如：
+
+> * PersonBase 不需要额外操作
+> * name 非 PersonBase 时进行附加一些属性
