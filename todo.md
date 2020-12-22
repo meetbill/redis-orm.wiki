@@ -7,7 +7,9 @@ CRUD(Create,Read,Update,Delete)
 > * [ ] 改
 > * [ ] 查，使用 orm 主要是为了方便查询啦
 
-## twemproxy 支持
+# 1 twemproxy 支持
+
+## 1.1 keys
 
 目前 redis-orm 中使用了 keys 命令，twemproxy 本身不支持
 
@@ -55,3 +57,8 @@ CRUD(Create,Read,Update,Delete)
 > * "redisorm:testxxx:object:i8rdNZyCiWpCir4V"【string】
 > * "redisorm:testxxx:object:i8rdNZyCiWpCir4V:tags"【zset】
 > * "redisorm:testxxx:object:i8rdNZyCiWpCir4V:expire"【string】
+
+## 1.2 multi
+```
+[2020-12-22 23:52:55.568] nc_message.c:494 get msg 0x7fa73f826b00 id 19083805 len 30 error 'unknown command 'multi'' errno -2
+```
